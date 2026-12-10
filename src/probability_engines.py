@@ -112,7 +112,7 @@ def _models(seed: int = 17):
         "random_forest": make_pipeline(
             SimpleImputer(strategy="median"),
             RandomForestClassifier(
-                n_estimators=250, max_depth=5, min_samples_leaf=30,
+                n_estimators=100, max_depth=5, min_samples_leaf=30,
                 max_features=0.7, class_weight=None, random_state=seed,
                 n_jobs=-1,
             ),
@@ -128,7 +128,7 @@ def _models(seed: int = 17):
         "hist_gradient_boosting": make_pipeline(
             SimpleImputer(strategy="median"),
             HistGradientBoostingClassifier(
-                max_iter=150, max_leaf_nodes=7, learning_rate=0.04,
+                max_iter=100, max_leaf_nodes=7, learning_rate=0.04,
                 l2_regularization=2.0, random_state=seed,
             ),
         ),
@@ -188,12 +188,15 @@ def evaluate_probability_engines(
         baseline_brier = float(brier_score_loss(y_test, baseline_p))
         baseline_log = float(log_loss(y_test, baseline_p, labels=[0, 1]))
         candidates = {}
+        # Bound compute on very large archives while retaining the latest
+        # contiguous training window; holdout remains untouched.
+        fit_idx = train_idx[-30000:]
 
         for name, model in _models().items():
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    model.fit(features.iloc[train_idx], y_train)
+                    model.fit(features.iloc[fit_idx], y[fit_idx])
                     p = model.predict_proba(features.iloc[test_idx])[:, 1]
                 p = np.clip(p, 1e-6, 1 - 1e-6)
                 brier = float(brier_score_loss(y_test, p))
@@ -230,6 +233,7 @@ def evaluate_probability_engines(
         output["thresholds"][key] = {
             "status": "candidate_requires_replication" if winner else "NO_RELIABLE_EDGE",
             "training_base_rate": base_rate,
+            "model_fit_rows": int(len(fit_idx)),
             "holdout_actual_rate": float(y_test.mean()),
             "baseline": {"brier": baseline_brier, "log_loss": baseline_log, "auc": 0.5},
             "engines": candidates,

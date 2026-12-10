@@ -7,9 +7,12 @@ A clean-room, research-only toolkit for analysing **authorized** historical cras
 - SQLite storage for a shared research dataset
 - Descriptive distributions, threshold frequencies and streak analysis
 - Chronological ML audit with shuffled-label baseline (diagnostic only)
+- Probability benchmark: Bayesian Beta-Binomial, Markov transition, logistic regression, random forest, ExtraTrees and histogram gradient boosting
+- Calibration checks using Brier score, log loss, AUC and expected calibration error
+- Pattern specialists: streaks, transition matrices, rolling regimes, autocorrelation, distribution drift and permutation-based dependence tests
 - Fairness/data-quality readiness checks
-- Seven specialist agents coordinated over the same dataset
-- Streamlit dashboard and GitHub Actions tests
+- Coordinated specialist agents and Streamlit dashboard
+- GitHub Actions tests and research artifacts
 
 ## Quick start
 ```bash
@@ -32,3 +35,31 @@ Data, Validation, Statistics, Fairness, ML Audit, Research and Coordinator agent
 ```bash
 pytest -q
 ```
+
+
+## Probability research
+Run the advanced chronological benchmark against an authorized, ordered CSV:
+
+```bash
+python -m src.probability_engines data/your_ordered_rounds.csv
+```
+
+The module API is currently the supported interface:
+
+```python
+import pandas as pd
+from src.probability_engines import evaluate_probability_engines
+
+frame = pd.read_csv("data/your_ordered_rounds.csv")
+report = evaluate_probability_engines(frame, thresholds=(2, 3, 5, 10))
+```
+
+Every feature for round *t* is built from rounds strictly before *t*. The benchmark compares each model with a constant-rate baseline on a chronological holdout. A candidate must improve Brier score, log loss and calibration error, and exceed AUC 0.52; it is still not promoted until replicated on a later independent period. Next-round probabilities are deliberately withheld before that validation.
+
+## Research limitations
+- Crash-game multipliers may be generated independently by a cryptographic RNG. Historical streaks do not make an outcome due.
+- A model can fit noise. A high in-sample score is not evidence of a future edge.
+- Never merge data from different operators or games as if they were one sequence.
+- Do not treat untimestamped observations as chronological.
+- The public 300k Kaggle file does not identify its source platform per row, so it cannot establish BetPower-specific behavior.
+- This project is not a betting recommendation or a guaranteed-profit system.

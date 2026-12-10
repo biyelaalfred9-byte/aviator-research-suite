@@ -1,10 +1,10 @@
-name: tests
+name: tests-and-research
 on:
   push:
   pull_request:
   workflow_dispatch:
 jobs:
-  test:
+  test-and-research:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,4 +12,34 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - name: Run tests
+        run: pytest -q
+      - name: Import public research corpus
+        run: python scripts/import_public_research_dataset.py
+      - name: Run seven-agent descriptive audit
+        run: |
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from src.agents import run_agents
+          frame = pd.read_csv("data/aviator_public_research.csv")
+          report = run_agents(frame)
+          report["dataset"] = {
+              "rows": int(len(frame)),
+              "timestamped_rows": int(frame["timestamp_utc"].notna().sum()),
+              "untimestamped_rows": int(frame["timestamp_utc"].isna().sum()),
+              "duplicate_timestamp_rows_flagged": int(frame["timestamp_duplicate"].sum()),
+              "sources": frame["source"].value_counts().to_dict(),
+          }
+          with open("data/research_report.json", "w") as f:
+              json.dump(report, f, indent=2)
+          print(json.dumps(report, indent=2))
+          PY
+      - name: Upload research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: aviator-research-output
+          path: |
+            data/aviator_public_research.csv
+            data/research_report.json
+          retention-days: 30

@@ -63,3 +63,35 @@ Every feature for round *t* is built from rounds strictly before *t*. The benchm
 - Do not treat untimestamped observations as chronological.
 - The public 300k Kaggle file does not identify its source platform per row, so it cannot establish BetPower-specific behavior.
 - This project is not a betting recommendation or a guaranteed-profit system.
+
+
+## Provably-fair verification (documented hash steps)
+
+The game help screenshots supplied for this research describe:
+- A pre-round SHA-256 commitment of the server seed.
+- A completed-round SHA-512 digest formed from the server seed followed by the three participating client seeds, in that order.
+
+The verifier checks those two claims independently. It does not connect to the betting site or collect seeds automatically.
+
+Create a JSON file with the full, unmodified values:
+
+```json
+{
+  "round_id": "example-round",
+  "server_seed": "full revealed server seed",
+  "client_seed_1": "full first client seed",
+  "client_seed_2": "full second client seed",
+  "client_seed_3": "full third client seed",
+  "expected_server_seed_sha256": "64-character pre-round commitment",
+  "expected_combined_sha512": "128-character completed-round hash",
+  "displayed_multiplier": 2.17
+}
+```
+
+Run:
+
+```bash
+python -m src.provably_fair data/round.json --output data/round_verification.json
+```
+
+A successful report means both documented hash checks match. It does **not** establish that the multiplier was independently reproduced: the supplied help text does not specify the exact SHA-512-to-multiplier conversion formula. Do not treat a verified past round as a prediction of a future round.

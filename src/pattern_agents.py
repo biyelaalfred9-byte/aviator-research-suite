@@ -114,6 +114,36 @@ def distribution_drift_agent(frame, window=500):
     }
 
 
+
+def permutation_dependence_agent(frame, threshold=2.0, permutations=399, seed=29):
+    """Permutation test for lag-1 dependence; capped to keep runtime predictable."""
+    x = _values(frame)
+    if len(x) < 500:
+        return {"status": "insufficient_data"}
+    x = x.tail(10000).to_numpy()
+    binary = (x >= threshold).astype(float)
+    observed = float(np.corrcoef(binary[:-1], binary[1:])[0, 1])
+    if not np.isfinite(observed):
+        return {"status": "constant_sequence"}
+    rng = np.random.default_rng(seed)
+    null = []
+    for _ in range(permutations):
+        shuffled = rng.permutation(binary)
+        value = np.corrcoef(shuffled[:-1], shuffled[1:])[0, 1]
+        if np.isfinite(value):
+            null.append(float(value))
+    p_value = (1 + sum(abs(v) >= abs(observed) for v in null)) / (1 + len(null))
+    return {
+        "threshold": threshold,
+        "sample_rows": int(len(binary)),
+        "permutations": int(len(null)),
+        "observed_lag1_binary_correlation": observed,
+        "two_sided_permutation_p_value": float(p_value),
+        "status": "dependence_candidate_for_replication" if p_value < 0.01 else "no_strong_dependence_detected",
+        "warning": "A small p-value is exploratory, not proof of predictability; replicate on later data.",
+    }
+
+
 def run_pattern_agents(frame):
     return {
         "streak_pattern_agent": streak_agent(frame),
@@ -121,4 +151,5 @@ def run_pattern_agents(frame):
         "rolling_regime_agent": rolling_regime_agent(frame),
         "dependence_pattern_agent": dependence_agent(frame),
         "distribution_drift_agent": distribution_drift_agent(frame),
+        "permutation_dependence_agent": permutation_dependence_agent(frame),
     }

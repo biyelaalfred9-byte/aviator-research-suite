@@ -92,7 +92,8 @@ def build_past_only_features(frame: pd.DataFrame) -> pd.DataFrame:
     features["prior_above_2_streak"] = streak_above
 
     if "timestamp_utc" in frame.columns:
-        ts = pd.to_datetime(frame["timestamp_utc"], utc=True)
+        # Use the previous completed round timestamp, not the target round timestamp.
+        ts = pd.to_datetime(frame["timestamp_utc"], utc=True).shift(1)
         hour = ts.dt.hour
         minute = hour * 60 + ts.dt.minute
         # Cyclic time-of-day features; optional and non-causal metadata only.

@@ -16,6 +16,10 @@ def test_summary_thresholds():
     assert report["count"] == 3
     assert report["threshold_rates"]["2"] == 2 / 3
 
-def test_seven_agents_present():
+def test_research_agent_suite_present():
     reports = run_agents(pd.DataFrame({"multiplier": [1.2, 2.2, 3.4]}))
-    assert len(reports) == 7
+    assert "probability_engine_agent" in reports
+    assert "streak_pattern_agent" in reports
+    assert "transition_pattern_agent" in reports
+    assert "permutation_dependence_agent" in reports
+    assert "coordinator_agent" in reports

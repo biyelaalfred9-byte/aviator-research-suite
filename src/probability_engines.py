@@ -14,6 +14,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from scipy.stats import beta as beta_distribution
 
 
 DEFAULT_THRESHOLDS = (2.0, 5.0, 10.0)
@@ -189,6 +190,43 @@ def evaluate_probability_engines(
         baseline_brier = float(brier_score_loss(y_test, baseline_p))
         baseline_log = float(log_loss(y_test, baseline_p, labels=[0, 1]))
         candidates = {}
+
+        # Bayesian Beta-Binomial posterior for the threshold's base rate.
+        successes = int(y_train.sum())
+        failures = int(len(y_train) - successes)
+        alpha_post, beta_post = successes + 0.5, failures + 0.5
+        bayes_p = alpha_post / (alpha_post + beta_post)
+        bayes_predictions = np.full(len(y_test), bayes_p)
+        candidates["bayesian_beta_binomial"] = {
+            "brier": float(brier_score_loss(y_test, bayes_predictions)),
+            "log_loss": float(log_loss(y_test, bayes_predictions, labels=[0, 1])),
+            "auc": 0.5,
+            "posterior_probability": float(bayes_p),
+            "credible_interval_95": [
+                float(beta_distribution.ppf(0.025, alpha_post, beta_post)),
+                float(beta_distribution.ppf(0.975, alpha_post, beta_post)),
+            ],
+            "interpretation": "Bayesian base-rate estimate, not a pattern-based edge.",
+        }
+
+        # First-order Markov transition model with Laplace smoothing.
+        previous_state = np.r_[0, y[:-1]]
+        transition_counts = np.ones((2, 2), dtype=float)
+        for idx in train_idx:
+            transition_counts[int(previous_state[idx]), int(y[idx])] += 1
+        transition_prob = transition_counts[:, 1] / transition_counts.sum(axis=1)
+        markov_predictions = transition_prob[previous_state[test_idx].astype(int)]
+        candidates["markov_transition"] = {
+            "brier": float(brier_score_loss(y_test, markov_predictions)),
+            "log_loss": float(log_loss(
+                y_test, np.clip(markov_predictions, 1e-6, 1 - 1e-6), labels=[0, 1]
+            )),
+            "auc": _safe_auc(y_test, markov_predictions),
+            "transition_counts_laplace_smoothed": transition_counts.astype(int).tolist(),
+            "conditional_probabilities": transition_prob.tolist(),
+            "interpretation": "Transition baseline; not proof that rounds are dependent.",
+        }
+
         # Bound compute on very large archives while retaining the latest
         # contiguous training window; holdout remains untouched.
         fit_idx = train_idx[-30000:]

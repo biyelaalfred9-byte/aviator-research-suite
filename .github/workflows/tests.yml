@@ -56,6 +56,10 @@ jobs:
           PY
       - name: Build unified SQLite database
         run: python scripts/build_sqlite_database.py
+      - name: Benchmark next-round threshold probabilities
+        run: |
+          python scripts/next_round_probability.py data/aviator_kaggle_300k.csv \\
+            --output data/next_round_probability_report.json
       - name: Upload research outputs
         uses: actions/upload-artifact@v4
         with:
@@ -65,4 +69,5 @@ jobs:
             data/aviator_kaggle_300k.csv
             data/kaggle_300k_research_report.json
             data/aviator_research.db
+            data/next_round_probability_report.json
           retention-days: 30

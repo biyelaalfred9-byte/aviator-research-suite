@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.probability_engines import (\n    build_past_only_features, chronological_frame, evaluate_probability_engines\n)
+from src.probability_engines import (
+    build_past_only_features, chronological_frame, evaluate_probability_engines
+)
 
 
 def sample_frame(n=400):

@@ -141,6 +141,22 @@ def _safe_auc(y, p):
     return float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else None
 
 
+def expected_calibration_error(y, p, bins=10):
+    """Weighted absolute gap between predicted and observed bin frequencies."""
+    y = np.asarray(y, dtype=float)
+    p = np.asarray(p, dtype=float)
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    total = max(len(y), 1)
+    error = 0.0
+    for index in range(bins):
+        mask = (p >= edges[index]) & (
+            p <= edges[index + 1] if index == bins - 1 else p < edges[index + 1]
+        )
+        if mask.any():
+            error += mask.sum() / total * abs(float(p[mask].mean()) - float(y[mask].mean()))
+    return float(error)
+
+
 def evaluate_probability_engines(
     frame: pd.DataFrame,
     thresholds=DEFAULT_THRESHOLDS,
@@ -189,6 +205,7 @@ def evaluate_probability_engines(
         baseline_p = np.full(len(y_test), base_rate)
         baseline_brier = float(brier_score_loss(y_test, baseline_p))
         baseline_log = float(log_loss(y_test, baseline_p, labels=[0, 1]))
+        baseline_ece = expected_calibration_error(y_test, baseline_p)
         candidates = {}
 
         # Bayesian Beta-Binomial posterior for the threshold's base rate.
@@ -200,6 +217,7 @@ def evaluate_probability_engines(
         candidates["bayesian_beta_binomial"] = {
             "brier": float(brier_score_loss(y_test, bayes_predictions)),
             "log_loss": float(log_loss(y_test, bayes_predictions, labels=[0, 1])),
+            "ece": expected_calibration_error(y_test, bayes_predictions),
             "auc": 0.5,
             "posterior_probability": float(bayes_p),
             "credible_interval_95": [
@@ -221,6 +239,7 @@ def evaluate_probability_engines(
             "log_loss": float(log_loss(
                 y_test, np.clip(markov_predictions, 1e-6, 1 - 1e-6), labels=[0, 1]
             )),
+            "ece": expected_calibration_error(y_test, markov_predictions),
             "auc": _safe_auc(y_test, markov_predictions),
             "transition_counts_laplace_smoothed": transition_counts.astype(int).tolist(),
             "conditional_probabilities": transition_prob.tolist(),
@@ -244,6 +263,7 @@ def evaluate_probability_engines(
                 candidates[name] = {
                     "brier": brier,
                     "log_loss": ll,
+                    "ece": expected_calibration_error(y_test, p),
                     "auc": auc,
                     "relative_brier_improvement": (
                         (baseline_brier - brier) / baseline_brier
@@ -262,6 +282,7 @@ def evaluate_probability_engines(
             and metrics["auc"] >= 0.52
             and metrics["brier"] < baseline_brier
             and metrics["log_loss"] < baseline_log
+            and metrics.get("ece", 1.0) <= baseline_ece
         ]
         eligible.sort(
             key=lambda item: (
@@ -274,7 +295,10 @@ def evaluate_probability_engines(
             "training_base_rate": base_rate,
             "model_fit_rows": int(len(fit_idx)),
             "holdout_actual_rate": float(y_test.mean()),
-            "baseline": {"brier": baseline_brier, "log_loss": baseline_log, "auc": 0.5},
+            "baseline": {
+                "brier": baseline_brier, "log_loss": baseline_log,
+                "ece": baseline_ece, "auc": 0.5
+            },
             "engines": candidates,
             "best_candidate": winner,
             "next_round_probability": None,

@@ -58,7 +58,7 @@ jobs:
         run: python scripts/build_sqlite_database.py
       - name: Benchmark next-round threshold probabilities
         run: |
-          python scripts/next_round_probability.py data/aviator_kaggle_300k.csv \\
+          python scripts/next_round_probability.py data/aviator_kaggle_300k.csv \
             --output data/next_round_probability_report.json
       - name: Upload research outputs
         uses: actions/upload-artifact@v4

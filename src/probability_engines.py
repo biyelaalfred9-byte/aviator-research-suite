@@ -5,7 +5,10 @@ a properly implemented cryptographic RNG's future state or guarantee an edge.
 """
 from __future__ import annotations
 
+import argparse
+import json
 import warnings
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier, ExtraTreesClassifier
@@ -308,3 +311,21 @@ def evaluate_probability_engines(
             ),
         }
     return output
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Chronological Aviator threshold probability benchmark"
+    )
+    parser.add_argument("csv", help="Authorized ordered CSV with multiplier and timestamps")
+    parser.add_argument("--thresholds", nargs="+", type=float, default=[2, 3, 5, 10])
+    parser.add_argument("--output", default="probability_engine_report.json")
+    args = parser.parse_args()
+    frame = pd.read_csv(args.csv)
+    report = evaluate_probability_engines(frame, thresholds=args.thresholds)
+    Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

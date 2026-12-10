@@ -3,7 +3,7 @@ import pandas as pd
 
 from src.pattern_agents import (
     streak_agent, transition_agent, rolling_regime_agent,
-    dependence_agent, distribution_drift_agent, run_pattern_agents,
+    dependence_agent, distribution_drift_agent, permutation_dependence_agent, run_pattern_agents,
 )
 
 
@@ -34,4 +34,10 @@ def test_regime_and_drift_agents_run():
 
 def test_agent_bundle_has_five_specialists():
     result = run_pattern_agents(make_frame())
-    assert len(result) == 5
+    assert len(result) == 6
+
+
+def test_permutation_dependence_agent_reports_valid_p_value():
+    result = permutation_dependence_agent(make_frame(), permutations=99)
+    assert 0 < result["two_sided_permutation_p_value"] <= 1
+    assert result["permutations"] == 99

@@ -14,24 +14,43 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run tests
         run: pytest -q
-      - name: Import public research corpus
+      - name: Import existing public research corpus
         run: python scripts/import_public_research_dataset.py
-      - name: Run seven-agent descriptive audit
+      - name: Download public Kaggle Aviator Payouts dataset
+        run: |
+          mkdir -p data/kaggle_aviator
+          curl --fail --location --retry 3 \
+            https://www.kaggle.com/api/v1/datasets/download/waruingugi/aviator \
+            --output /tmp/aviator-kaggle.zip
+          unzip -o /tmp/aviator-kaggle.zip -d data/kaggle_aviator
+          echo "Downloaded files:"
+          find data/kaggle_aviator -maxdepth 3 -type f -printf '%p (%s bytes)\\n'
+      - name: Validate and import 300k Kaggle dataset
+        run: |
+          CSV="$(find data/kaggle_aviator -type f -iname 'aviator_payouts.csv' -print -quit)"
+          if [ -z "$CSV" ]; then
+            echo "Expected aviator_payouts.csv not found in Kaggle archive."
+            exit 1
+          fi
+          python scripts/import_kaggle_300k.py "$CSV"
+      - name: Run seven-agent audit on Kaggle dataset
         run: |
           python - <<'PY'
           import json
           import pandas as pd
           from src.agents import run_agents
-          frame = pd.read_csv("data/aviator_public_research.csv")
+          frame = pd.read_csv("data/aviator_kaggle_300k.csv")
           report = run_agents(frame)
           report["dataset"] = {
               "rows": int(len(frame)),
               "timestamped_rows": int(frame["timestamp_utc"].notna().sum()),
-              "untimestamped_rows": int(frame["timestamp_utc"].isna().sum()),
               "duplicate_timestamp_rows_flagged": int(frame["timestamp_duplicate"].sum()),
               "sources": frame["source"].value_counts().to_dict(),
+              "platforms": frame["source_platform"].value_counts().to_dict(),
+              "time_min": str(frame["timestamp_utc"].min()),
+              "time_max": str(frame["timestamp_utc"].max()),
           }
-          with open("data/research_report.json", "w") as f:
+          with open("data/kaggle_300k_research_report.json", "w") as f:
               json.dump(report, f, indent=2)
           print(json.dumps(report, indent=2))
           PY
@@ -41,5 +60,6 @@ jobs:
           name: aviator-research-output
           path: |
             data/aviator_public_research.csv
-            data/research_report.json
+            data/aviator_kaggle_300k.csv
+            data/kaggle_300k_research_report.json
           retention-days: 30

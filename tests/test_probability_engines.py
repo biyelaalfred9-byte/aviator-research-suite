@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.probability_engines import build_past_only_features, chronological_frame
+from src.probability_engines import (\n    build_past_only_features, chronological_frame, evaluate_probability_engines\n)
 
 
 def sample_frame(n=400):
@@ -36,3 +36,14 @@ def test_untimestamped_unordered_data_is_rejected():
     frame = pd.DataFrame({"multiplier": [1.1, 2.0, 1.5]})
     with pytest.raises(ValueError, match="timestamp_utc"):
         chronological_frame(frame)
+
+
+def test_probability_benchmark_withholds_unvalidated_next_round_probability():
+    frame = sample_frame(1200)
+    result = evaluate_probability_engines(frame, thresholds=(2.0,))
+    assert result["status"] == "completed_diagnostic"
+    target = result["thresholds"]["2"]
+    assert target["status"] in {"NO_RELIABLE_EDGE", "candidate_requires_replication"}
+    assert target["next_round_probability"] is None
+    assert "bayesian_beta_binomial" in target["engines"]
+    assert "markov_transition" in target["engines"]

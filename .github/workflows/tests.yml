@@ -54,6 +54,8 @@ jobs:
               json.dump(report, f, indent=2)
           print(json.dumps(report, indent=2))
           PY
+      - name: Build unified SQLite database
+        run: python scripts/build_sqlite_database.py
       - name: Upload research outputs
         uses: actions/upload-artifact@v4
         with:
@@ -62,4 +64,5 @@ jobs:
             data/aviator_public_research.csv
             data/aviator_kaggle_300k.csv
             data/kaggle_300k_research_report.json
+            data/aviator_research.db
           retention-days: 30

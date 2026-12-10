@@ -122,7 +122,7 @@ def _models(seed: int = 17):
         "extra_trees": make_pipeline(
             SimpleImputer(strategy="median"),
             ExtraTreesClassifier(
-                n_estimators=250, max_depth=5, min_samples_leaf=30,
+                n_estimators=100, max_depth=5, min_samples_leaf=30,
                 max_features=0.7, class_weight=None, random_state=seed,
                 n_jobs=-1,
             ),
@@ -155,7 +155,7 @@ def evaluate_probability_engines(
 
     features = build_past_only_features(ordered)
     first_valid = 250
-    if len(ordered) <= first_valid + MIN_TRAIN_ROWS + MIN_TEST_ROWS:
+    if int(len(ordered) * train_fraction) - first_valid < MIN_TRAIN_ROWS:
         first_valid = 100
     usable = np.arange(first_valid, len(ordered))
     cut = int(len(ordered) * train_fraction)

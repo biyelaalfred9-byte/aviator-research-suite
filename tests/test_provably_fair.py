@@ -51,3 +51,25 @@ def test_whitespace_is_not_silently_normalized():
     record = {**VALID_RECORD, "server_seed": " server-seed-example"}
     with pytest.raises(ValueError, match="whitespace"):
         verify_round(record)
+
+
+def test_real_betpawa_round_4022261_matches_sha512_and_decimal():
+    from src.provably_fair import verify_observed_round
+
+    record = {
+        "round_id": "4022261",
+        "displayed_multiplier": 53.79,
+        "server_seed": "Llm6egbhL6XgqzUzary1hiXEyej15hgLKGcWJHZ6",
+        "client_seed_1": "fb53d3378bec7831b612",
+        "client_seed_2": "504f3cc7b138dd4db05e",
+        "client_seed_3": "5f275030948b7bc53d2e",
+        "expected_combined_sha512": (
+            "fb6261a2f56df55ebb8cf01a836ade6884ce3302aeb1cb08fa8e13df8e4009c9"
+            "a30d11f17573b2a0a494d9215543175f87b8028677ecbe0a8110698f171fed82"
+        ),
+        "displayed_decimal": 4422399414982367,
+    }
+    report = verify_observed_round(record)
+    assert report["combined_sha512_matches"] is True
+    assert report["displayed_decimal_matches"] is True
+    assert report["server_commitment_checked"] is False

@@ -1,0 +1,19 @@
+{
+  "round_id": "4022261",
+  "displayed_multiplier": 53.79,
+  "server_seed": "Llm6egbhL6XgqzUzary1hiXEyej15hgLKGcWJHZ6",
+  "client_seed_1": "fb53d3378bec7831b612",
+  "client_seed_2": "504f3cc7b138dd4db05e",
+  "client_seed_3": "5f275030948b7bc53d2e",
+  "combined_sha512": "fb6261a2f56df55ebb8cf01a836ade6884ce3302aeb1cb08fa8e13df8e4009c9a30d11f17573b2a0a494d9215543175f87b8028677ecbe0a8110698f171fed82",
+  "first_13_hex": "fb6261a2f56df",
+  "displayed_decimal": 4422399414982367,
+  "calculated_server_seed_sha256": "d8859e07e14b687a7c47bd33d420d6b366bacaf32cd0a63ada020c9af0c2e497",
+  "verification": {
+    "combined_sha512_matches": true,
+    "first_13_hex_decimal_matches": true,
+    "pre_round_commitment_checked": false,
+    "multiplier_conversion_formula_reproduced": false
+  },
+  "provenance": "User-provided BetPawa Aviator fairness screenshot and copied values; round 4022261."
+}

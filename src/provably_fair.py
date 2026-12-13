@@ -108,3 +108,46 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def verify_observed_round(record: dict[str, Any]) -> dict[str, Any]:
+    """Verify a revealed round when its earlier server commitment is unavailable.
+
+    Checks the combined SHA-512 and, when supplied, the displayed decimal
+    against the first 13 hexadecimal characters. It deliberately does not
+    claim that the SHA-256 pre-round commitment was checked.
+    """
+    server_seed = _required_text(record, "server_seed")
+    clients = [
+        _required_text(record, "client_seed_1"),
+        _required_text(record, "client_seed_2"),
+        _required_text(record, "client_seed_3"),
+    ]
+    expected_digest = _required_text(record, "expected_combined_sha512")
+    if not _HEX_512.fullmatch(expected_digest):
+        raise ValueError("expected_combined_sha512 must be 128 hexadecimal characters")
+
+    actual_digest = hashlib.sha512(
+        (server_seed + "".join(clients)).encode("utf-8")
+    ).hexdigest()
+    digest_match = actual_digest.lower() == expected_digest.lower()
+
+    prefix = actual_digest[:13]
+    calculated_decimal = int(prefix, 16)
+    displayed_decimal = record.get("displayed_decimal")
+    decimal_match = (
+        int(displayed_decimal) == calculated_decimal
+        if displayed_decimal is not None else None
+    )
+
+    return {
+        "round_id": record.get("round_id"),
+        "displayed_multiplier": record.get("displayed_multiplier"),
+        "combined_sha512_matches": digest_match,
+        "calculated_sha512": actual_digest,
+        "first_13_hex": prefix,
+        "calculated_decimal": calculated_decimal,
+        "displayed_decimal_matches": decimal_match,
+        "server_commitment_checked": False,
+        "multiplier_formula_reproduced": False,
+    }
